@@ -1,0 +1,46 @@
+# Autoresearch outputs
+results.tsv
+run.log
+predictions.json
+runs/
+
+# Model weights
+*.pt
+*.pth
+
+# Dataset cache
+datasets/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# uv
+uv.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated per-session by autoresearch
+CLAUDE.md
+AGENTS.md
+
+# References (external codebases, not part of this project)
+refs/
