@@ -33,6 +33,11 @@ Each experiment runs on a single GPU. The training script runs for a **fixed tim
 
 **The goal is simple: get the highest val_map50_95 (mAP@0.50:0.95).** Since the time budget is fixed, you don't need to worry about training time — it's always 10 minutes. Everything is fair game: change the architecture, the optimizer, the hyperparameters, the batch size, the model size, the loss function, the augmentation strategy. The only constraint is that the code runs without crashing and finishes within the time budget.
 
+**Platform notes:**
+- On NVIDIA GPUs: training uses CUDA with AMP (mixed precision) for speed
+- On Apple Silicon Macs: training uses MPS backend in float32 (AMP not supported on MPS)
+- MPS training is slower than CUDA but much faster than CPU
+
 **VRAM** is a soft constraint. Some increase is acceptable for meaningful mAP gains, but it should not blow up dramatically.
 
 **Simplicity criterion**: All else being equal, simpler is better. A small improvement that adds ugly complexity is not worth it. Conversely, removing something and getting equal or better results is a great outcome — that's a simplification win. When evaluating whether to keep a change, weigh the complexity cost against the improvement magnitude. A 0.001 mAP improvement that adds 20 lines of hacky code? Probably not worth it. A 0.001 mAP improvement from deleting code? Definitely keep. An improvement of ~0 but much simpler code? Keep.

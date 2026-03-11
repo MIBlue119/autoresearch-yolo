@@ -271,7 +271,7 @@ def evaluate_map(model, dataloader, device, half=True, conf_thres=0.001, iou_thr
         dict with keys: map50_95, map50, precision, recall, num_images
     """
     model = model.to(device)
-    half &= device.type != 'cpu'
+    half &= device.type == 'cuda'  # FP16 only reliable on CUDA
     model.half() if half else model.float()
     model.eval()
 
@@ -440,6 +440,8 @@ def get_peak_vram_mb():
     """Get peak GPU VRAM usage in MB."""
     if torch.cuda.is_available():
         return torch.cuda.max_memory_allocated() / 1024 / 1024
+    elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+        return torch.mps.current_allocated_memory() / 1024 / 1024  # approximate
     return 0.0
 
 
@@ -447,6 +449,8 @@ def reset_vram_tracking():
     """Reset peak VRAM tracking."""
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
+    elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 
 # ==============================================================================

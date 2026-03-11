@@ -21,7 +21,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.cuda import amp
+import torch.amp  # device-agnostic AMP (works on CUDA, MPS, CPU)
 from tqdm import tqdm
 
 # Add project root to path
@@ -438,8 +438,13 @@ def train():
     """Main training function."""
     total_start = time.time()
 
-    # Device
-    device = select_device('0' if torch.cuda.is_available() else 'cpu')
+    # Device: prefer CUDA → MPS → CPU
+    if torch.cuda.is_available():
+        device = select_device('0')
+    elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+        device = select_device('mps')
+    else:
+        device = select_device('cpu')
     LOGGER.info(f"Device: {device}")
 
     # Data
@@ -466,8 +471,9 @@ def train():
     # Loss
     compute_loss = ComputeLoss(model, use_dfl=True)
 
-    # AMP
-    scaler = amp.GradScaler(enabled=USE_AMP)
+    # AMP (only supported on CUDA, disabled on MPS/CPU)
+    use_amp = USE_AMP and device.type == 'cuda'
+    scaler = torch.amp.GradScaler(enabled=use_amp)
 
     # Reset VRAM tracking
     reset_vram_tracking()
@@ -505,7 +511,7 @@ def train():
                         x['momentum'] = np.interp(ni, xi, [WARMUP_MOMENTUM, MOMENTUM])
 
             # Forward
-            with amp.autocast(enabled=USE_AMP):
+            with torch.amp.autocast(device_type=device.type, enabled=use_amp):
                 pred = model(imgs)
                 loss, loss_items = compute_loss(pred, targets.to(device))
 
@@ -523,7 +529,12 @@ def train():
 
             # Log
             mloss = (mloss * i + loss_items) / (i + 1)
-            mem = f'{torch.cuda.memory_reserved() / 1E9 if torch.cuda.is_available() else 0:.3g}G'
+            if torch.cuda.is_available():
+                mem = f'{torch.cuda.memory_reserved() / 1E9:.3g}G'
+            elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+                mem = f'{torch.mps.current_allocated_memory() / 1E9:.3g}G'
+            else:
+                mem = '0G'
             pbar.set_description(
                 f'{epoch}/{EPOCHS - 1} mem={mem} '
                 f'box={mloss[0]:.4f} cls={mloss[1]:.4f} dfl={mloss[2]:.4f}'
@@ -545,7 +556,7 @@ def train():
     # Evaluate
     LOGGER.info("\nEvaluating...")
     eval_model = ema.ema if ema else model
-    results = evaluate_map(eval_model, val_loader, device, half=USE_AMP)
+    results = evaluate_map(eval_model, val_loader, device, half=use_amp)
 
     total_seconds = time.time() - total_start
 

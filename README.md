@@ -38,6 +38,6 @@ claude --prompt-file program.md
 ## Requirements
 
 - Python 3.10+
-- NVIDIA GPU with CUDA
+- NVIDIA GPU with CUDA, or Apple Silicon Mac (M1/M2/M3/M4 with MPS)
 - ~20GB disk for COCO dataset
 - [uv](https://github.com/astral-sh/uv) package manager

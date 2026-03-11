@@ -160,6 +160,7 @@ class Profile(contextlib.ContextDecorator):
     def __init__(self, t=0.0):
         self.t = t
         self.cuda = torch.cuda.is_available()
+        self.mps = hasattr(torch.backends, 'mps') and torch.backends.mps.is_available()
 
     def __enter__(self):
         self.start = self.time()
@@ -172,6 +173,8 @@ class Profile(contextlib.ContextDecorator):
     def time(self):
         if self.cuda:
             torch.cuda.synchronize()
+        elif self.mps:
+            torch.mps.synchronize()
         return time.time()
 
 

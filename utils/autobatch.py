@@ -9,7 +9,8 @@ from utils.torch_utils import profile
 
 def check_train_batch_size(model, imgsz=640, amp=True):
     # Check YOLOv5 training batch size
-    with torch.cuda.amp.autocast(amp):
+    device_type = next(model.parameters()).device.type
+    with torch.amp.autocast(device_type=device_type, enabled=amp and device_type == 'cuda'):
         return autobatch(deepcopy(model).train(), imgsz)  # compute optimal batch size
 
 
@@ -25,8 +26,8 @@ def autobatch(model, imgsz=640, fraction=0.8, batch_size=16):
     prefix = colorstr('AutoBatch: ')
     LOGGER.info(f'{prefix}Computing optimal batch size for --imgsz {imgsz}')
     device = next(model.parameters()).device  # get model device
-    if device.type == 'cpu':
-        LOGGER.info(f'{prefix}CUDA not detected, using default CPU batch-size {batch_size}')
+    if device.type in ('cpu', 'mps'):
+        LOGGER.info(f'{prefix}{device.type.upper()} detected, using default batch-size {batch_size}')
         return batch_size
     if torch.backends.cudnn.benchmark:
         LOGGER.info(f'{prefix} ⚠️ Requires torch.backends.cudnn.benchmark=False, using default batch-size {batch_size}')

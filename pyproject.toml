@@ -20,7 +20,7 @@ dependencies = [
     "requests",
 ]
 
-[tool.uv]
-find-links = [
-    "https://download.pytorch.org/whl/cu128",
-]
+# [tool.uv]
+# For CUDA systems, uncomment and use:
+# find-links = ["https://download.pytorch.org/whl/cu128"]
+# Default PyPI wheels include MPS support on macOS automatically.
