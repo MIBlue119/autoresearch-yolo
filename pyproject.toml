@@ -18,6 +18,9 @@ dependencies = [
     "Pillow",
     "psutil",
     "requests",
+    "ipython",
+    "setuptools",
+    "packaging",
 ]
 
 # [tool.uv]
